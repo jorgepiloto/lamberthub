@@ -375,7 +375,7 @@ def _u_at_B(B):
     This is equation (55) from the original report [1].
 
     """
-    u = -B / (2 * np.sqrt(1 + B) + 1)
+    u = -B / (2 * (np.sqrt(1 + B) + 1))
     return u
 
 
@@ -435,14 +435,15 @@ def _xi_at_x(x, levels=125):
         sigma,
         m1,
     ) = (
+        1,
+        1,
+        1,
         0,
-        1,
-        1,
-        1,
     )
 
     while np.abs(u) > 1e-18 and m1 <= levels:
         m1 += 1
+        # The coefficients start at 16/63, this is n = 4 in n^2 / (4n^2 - 1)
         gamma = (m1 + 3) ** 2 / (4 * (m1 + 3) ** 2 - 1)
         delta = 1 / (1 + gamma * eta * delta)
         u = u * (delta - 1)
