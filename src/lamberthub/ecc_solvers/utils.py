@@ -511,8 +511,12 @@ def coe_at_eccT(ecc_T, r1, r2, sense):
     # Solve for inclination and RAAN
     inc, raan = get_orbit_inc_and_raan_from_position_vectors(r1, r2, sense)
 
-    # Get a vector in the direction of the line of nodes
-    n = np.cross(np.array([0, 0, 1]), i_h)
+    # Get a vector in the direction of the line of nodes. An equatorial orbit has
+    # none, so use the X axis, which matches the RAAN of zero assigned above.
+    if i_h[0] == 0 and i_h[1] == 0:
+        n = np.array([1.0, 0.0, 0.0])
+    else:
+        n = np.cross(np.array([0, 0, 1]), i_h)
     px = r1.dot(n)
     py = r1.dot(cross(i_h, n)) / norm(i_h)
     argp = (np.arctan2(py, px) - nu_1) % (2 * np.pi)
