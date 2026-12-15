@@ -32,7 +32,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Python
-        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
           python-version: ${{ env.MAIN_PYTHON_VERSION }}
@@ -91,7 +91,7 @@ jobs:
         python-version: ['3.12', '3.13', '3.14']
     steps:
       - name: Run tests
-        uses: ansys/actions/tests-pytest@878428addc6c36a8d6946221485709ca5dc872e5 # zizmor: ignore[stale-action-refs] intentional ci/zizmor-hook SHA
+        uses: ansys/actions/tests-pytest@0d6b85c113763118d54066303e7fb187249b582a # v11.2.2
         with:
           python-version: ${{ matrix.python-version }}
           group-dependencies-name: tests
@@ -104,7 +104,7 @@ jobs:
       contents: read
     steps:
       - name: Run benchmarks
-        uses: ansys/actions/tests-pytest@878428addc6c36a8d6946221485709ca5dc872e5 # zizmor: ignore[stale-action-refs] intentional ci/zizmor-hook SHA
+        uses: ansys/actions/tests-pytest@0d6b85c113763118d54066303e7fb187249b582a # v11.2.2
         with:
           python-version: ${{ env.MAIN_PYTHON_VERSION }}
           group-dependencies-name: tests,benchmarks
@@ -130,7 +130,7 @@ jobs:
         python-version: ['3.12', '3.13', '3.14']
     steps:
       - name: Build wheelhouse
-        uses: ansys/actions/build-wheelhouse@878428addc6c36a8d6946221485709ca5dc872e5 # zizmor: ignore[stale-action-refs] intentional ci/zizmor-hook SHA
+        uses: ansys/actions/build-wheelhouse@0d6b85c113763118d54066303e7fb187249b582a # v11.2.2
         with:
           library-name: ${{ env.LIBRARY_NAME }}
           operating-system: ${{ matrix.os }}
@@ -144,7 +144,7 @@ jobs:
       contents: read
     steps:
       - name: Build source and wheel distributions
-        uses: ansys/actions/build-library@878428addc6c36a8d6946221485709ca5dc872e5 # zizmor: ignore[stale-action-refs] intentional ci/zizmor-hook SHA
+        uses: ansys/actions/build-library@0d6b85c113763118d54066303e7fb187249b582a # v11.2.2
         with:
           library-name: ${{ env.LIBRARY_NAME }}
           python-version: ${{ env.MAIN_PYTHON_VERSION }}
@@ -156,7 +156,7 @@ jobs:
       contents: read
     steps:
       - name: Audit GitHub Actions
-        uses: ansys/actions/check-actions-security@878428addc6c36a8d6946221485709ca5dc872e5 # zizmor: ignore[stale-action-refs] intentional ci/zizmor-hook SHA
+        uses: ansys/actions/check-actions-security@0d6b85c113763118d54066303e7fb187249b582a # v11.2.2
         with:
           auditing-level: high
           generate-summary: true
