@@ -78,7 +78,7 @@ jobs:
           prune-uv-cache: true
 
       - name: Run type checks
-        run: uvx ty check --ignore unresolved-import src
+        run: uvx ty check --ignore import-not-found src
 
   doc-style:
     name: Doc style
