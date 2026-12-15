@@ -61,7 +61,7 @@ jobs:
       - name: Run documentation style checks
         uses: ansys/actions/doc-style@0d6b85c113763118d54066303e7fb187249b582a # v11.2.2
         with:
-          files: README.md doc/source
+          files: '["README.md", "doc/source"]'
           token: ${{ github.token }}
 
   doc-build:
