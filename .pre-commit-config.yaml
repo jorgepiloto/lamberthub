@@ -6,12 +6,6 @@ repos:
     - id: ruff-check
     - id: ruff-format
 
-- repo: https://github.com/adamchainz/blacken-docs
-  rev: dda8db18cfc68df532abf33b185ecd12d5b7b326  # frozen: 1.20.0
-  hooks:
-    - id: blacken-docs
-      additional_dependencies: [black==26.5.1]
-
 - repo: https://github.com/pre-commit/pre-commit-hooks
   rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
   hooks:
@@ -33,15 +27,6 @@ repos:
     - id: interrogate
       args: [src]
       pass_filenames: false
-
-- repo: https://github.com/ansys/pre-commit-hooks
-  rev: 55c5b6a5439abd847613579c6924da750e8b78b2  # frozen: v0.8.0
-  hooks:
-    - id: add-license-headers
-      files: '/.*\.(yml|py)$'
-      args:
-      - --start_year=2022
-      exclude: '^(.github|doc)/.*'
 
 - repo: https://github.com/zizmorcore/zizmor-pre-commit
   rev: fa412071e4f5d44d44f9e365f4676f9df92456a2 # frozen: v1.30.1
