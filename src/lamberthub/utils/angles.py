@@ -124,10 +124,11 @@ def get_orbit_inc_and_raan_from_position_vectors(r1, r2, is_prograde):
     # angular momentum one.
     i_h = get_orbit_normal_vector(r1, r2, is_prograde)
 
-    # If the orbit is coplanar with fundamental plane, neither inc or raan are
-    # defined. TODO: use atol and rtol instead of pure floating zero comparison
+    # If the orbit is coplanar with fundamental plane, the raan is not defined and
+    # the inclination is either 0 (prograde) or pi (retrograde). TODO: use atol and
+    # rtol instead of pure floating zero comparison
     if i_h[0] == 0 and i_h[1] == 0:
-        inc, raan = 0, 0
+        inc, raan = (0.0 if i_h[2] > 0 else np.pi), 0.0
     else:
         # Inclination is always bounded between [0, pi], so no correction is
         # needed
