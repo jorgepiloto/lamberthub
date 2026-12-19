@@ -1,5 +1,6 @@
 """Lambert's problem solver using the method proposed by Gim J. Der in 2011."""
 
+import math
 import time
 
 from numba import njit as jit
@@ -105,6 +106,7 @@ def der2011(
         maxiter,
         atol,
         rtol,
+        geometry=(mu, r1, r2, tof),
     )
     tpi = (time.perf_counter() - tic) / numiter if full_output else 0.0
 
@@ -140,6 +142,7 @@ def _find_path_parameter(
     maxiter,
     atol,
     rtol,
+    geometry=None,
 ):
     """Solve for Der's path parameter with the Laguerre method."""
     if M == 0 and np.isclose(tau, tau_p, atol=atol, rtol=rtol):
@@ -151,11 +154,35 @@ def _find_path_parameter(
         # both have positive x. The minimum-energy point (x=0) is not a
         # branch boundary for multi-revolution transfers.
         x_min, tau_min = _compute_minimum_time(sigma, M, maxiter, atol, rtol)
+        x0 = 0.5 if is_low_path else -0.5
+        # Close to the double root, subtracting two normalized times loses
+        # at least half the available digits. Retain the rounding error in
+        # the perimeter, since tau is proportional to m**(-3/2).
+        tol = math.sqrt(np.finfo(float).eps)
+        if geometry is not None and abs(tau - tau_min) <= tol * tau_min:
+            mu, r1, r2, tof = geometry
+            a, b, c = (math.hypot(*v) for v in (r1, r2, r2 - r1))
+            m = math.fsum((a, b, c))
+            sigma = math.copysign(math.sqrt(max(0.0, math.fsum((a, b, -c))) / m), sigma)
+            tau = 4 * tof * math.sqrt(mu / m**3)
+            correction = -1.5 * tau * math.fsum((a, b, c, -m)) / m
+            # Ordinary x tolerances can collapse both solutions to x_min.
+            # The scale of round-off in a double root is sqrt(eps).
+            return _solve_elliptic_bracketed(
+                sigma,
+                tau,
+                M,
+                x0,
+                x_min,
+                maxiter,
+                min(atol, tol * x_min),
+                min(rtol, tol),
+                correction,
+            )
         if tau < tau_min:
             raise ValueError("No feasible solution, try lower M!")
         if tau == tau_min:
             return x_min, _compute_y(sigma, x_min), 1
-        x0 = 0.5 if is_low_path else -0.5
     else:
         x_min = 0.0
         tau_me = _compute_minimum_energy_time(sigma, M) if is_elliptic else None
@@ -177,30 +204,74 @@ def _solve_elliptic(sigma, tau, M, x0, x_min, maxiter, atol, rtol):
     return x, y, numiter
 
 
-def _solve_elliptic_bracketed(sigma, tau, M, x0, x_min, maxiter, atol, rtol):
+def _elliptic_residual(sigma, x, M, tau):
+    """Evaluate T(x) - tau with a compensated sum of the numerator."""
+    q = 1 - x * x
+    w = math.sqrt(q)
+    y = math.sqrt(max(0.0, 1 - sigma * sigma * q))
+    # q**(3/2) - 1 is small near the minimum. Keep the correction separate
+    # so the sum retains the small difference between tau and M*pi.
+    correction = math.expm1(1.5 * math.log1p(-x * x))
+    # atan2 gives the signed angle of y on either transfer arc.
+    return math.fsum(
+        (
+            M * math.pi,
+            math.acos(x),
+            -math.atan2(sigma * w, y),
+            w * (sigma * y - x),
+            -tau,
+            -tau * correction,
+        )
+    ) / (q * w)
+
+
+def _solve_elliptic_bracketed(
+    sigma, tau, M, x0, x_min, maxiter, atol, rtol, correction=0.0
+):
     """Solve Sun's elliptic Lambert equation with Der's path-region bounds."""
     eps = 2.220446049250313e-16
     lower, upper = (-1 + eps, x_min) if x0 < 0 else (x_min, 1 - eps)
 
+    if M > 0:
+        tau_min = _tof_elliptic(sigma, x_min, _compute_y(sigma, x_min), M)
+        residual_min = _elliptic_residual(sigma, x_min, M, tau_min)
+
+        def scaled_time(dt):
+            # The transform sqrt(1 - (tau_min/t)**(2/3)) has a finite,
+            # nonzero one-sided slope at the minimum and the elliptic endpoints.
+            excess = max(0.0, dt) / tau_min
+            return math.sqrt(-math.expm1((-2.0 / 3.0) * math.log1p(excess)))
+
+        dt = (tau - tau_min) + correction - residual_min
+        if dt < 0.0:
+            raise ValueError("No feasible solution, try lower M!")
+        if dt == 0.0:
+            return x_min, _compute_y(sigma, x_min), 1
+        target = scaled_time(dt)
+
     def elliptic_equation(x):
         """Evaluate Sun's elliptic Lambert equation."""
+        if M > 0:
+            residual = _elliptic_residual(sigma, x, M, tau_min)
+            return scaled_time(residual - residual_min) - target
         y = _compute_y(sigma, x)
         return _tof_elliptic(sigma, x, y, M) - tau
 
     try:
-        x = brentq(
+        x, result = brentq(
             elliptic_equation,
             lower,
             upper,
             xtol=atol,
             rtol=rtol,
             maxiter=maxiter,
+            full_output=True,
         )
     except ValueError as exc:
         raise ValueError("Exceeded maximum number of iterations.") from exc
 
     y = _compute_y(sigma, x)
-    return x, y, maxiter
+    return x, y, result.iterations if M > 0 else maxiter
 
 
 def _solve_hyperbolic(sigma, tau, x0, maxiter, atol, rtol):
@@ -457,7 +528,8 @@ def _compute_minimum_time(sigma, M, maxiter, atol, rtol):
 
     try:
         x = brentq(
-            minimum_time_equation,
+            # Remove the pole at zero without changing the positive root.
+            lambda x: x * minimum_time_equation(x),
             2.220446049250313e-16,
             1 - 2.220446049250313e-16,
             xtol=min(atol, 1e-14),
