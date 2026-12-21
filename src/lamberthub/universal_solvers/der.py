@@ -237,6 +237,7 @@ def _solve_elliptic_bracketed(
         residual_min = _elliptic_residual(sigma, x_min, M, tau_min)
 
         def scaled_time(dt):
+            """Transform the excess flight time above the minimum for root finding."""
             # The transform sqrt(1 - (tau_min/t)**(2/3)) has a finite,
             # nonzero one-sided slope at the minimum and the elliptic endpoints.
             excess = max(0.0, dt) / tau_min
