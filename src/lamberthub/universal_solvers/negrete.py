@@ -266,13 +266,23 @@ def _tof_at_z(z, mu, r1_norm, r2_norm, A):
 def _hyperbolic_contour(mu, r1_norm, r2_norm, A, tof):
     """Build a negative-z contour for hyperbolic single-revolution transfers."""
     z_low = -1.0
+    z_min, z_high = z_low, 0.0
+    y_is_negative = False
     success = False
     for _ in range(64):
         y = _y_at_z(np.complex128(z_low), r1_norm, r2_norm, A).real
-        if y > 0.0 and _tof_at_z(z_low, mu, r1_norm, r2_norm, A) < tof:
-            success = True
-            break
-        z_low *= 2.0
+        if y > 0.0:
+            if _tof_at_z(z_low, mu, r1_norm, r2_norm, A) < tof:
+                success = True
+                break
+            z_high = z_low
+        else:
+            z_min = z_low
+            y_is_negative = True
+
+        # The time of flight is not defined for y < 0. Once z is that low,
+        # bisect between it and the last valid value instead of going lower.
+        z_low = 0.5 * (z_min + z_high) if y_is_negative else 2.0 * z_low
 
     center = 0.5 * z_low
     radius = abs(center) * (1.0 - 1e-6)
