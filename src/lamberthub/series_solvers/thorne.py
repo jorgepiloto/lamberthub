@@ -304,7 +304,7 @@ def get_lambda(r1, r2, s, c, is_prograde):
     if i_h[2] < 0:
         ll = -ll
 
-    return -ll if is_prograde is False else ll
+    return ll if is_prograde else -ll
 
 
 def reconstruct(x, y, mu, r1, r2, s, c, is_prograde):
@@ -321,7 +321,7 @@ def reconstruct(x, y, mu, r1, r2, s, c, is_prograde):
     else:
         i_t1, i_t2 = cross(i_h, i_r1), cross(i_h, i_r2)
 
-    if is_prograde is False:
+    if not is_prograde:
         ll, i_t1, i_t2 = -ll, -i_t1, -i_t2
 
     gamma = np.sqrt(mu * s / 2)
