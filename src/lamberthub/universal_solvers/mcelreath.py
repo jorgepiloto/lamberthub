@@ -351,7 +351,9 @@ def _tof_equation(x, r_norm_sum, m):
     """Evaluate the reference scaled transfer-time function (complex result)."""
     u0 = np.cos(x)
     u0_star = np.cos(0.5 * x)
-    alpha = (1 - u0) / (r_norm_sum - 2 * m * u0_star)
+    # alpha is always real, but negative for hyperbolic orbits. Drop its zero
+    # imaginary part, as the sign of that zero selects the branch of the root.
+    alpha = np.complex128(((1 - u0) / (r_norm_sum - 2 * m * u0_star)).real)
     alpha_inv = 1 / alpha
     alpha_sqrt = np.sqrt(alpha)
     alpha_sqrt_inv = 1 / alpha_sqrt
@@ -366,7 +368,9 @@ def _tof_equation_full(x, r_norm_sum, m):
     """Evaluate the reference scaled transfer-time function and derivatives."""
     u0 = np.cos(x)
     u0_star = np.cos(0.5 * x)
-    alpha = (1 - u0) / (r_norm_sum - 2 * m * u0_star)
+    # alpha is always real, but negative for hyperbolic orbits. Drop its zero
+    # imaginary part, as the sign of that zero selects the branch of the root.
+    alpha = np.complex128(((1 - u0) / (r_norm_sum - 2 * m * u0_star)).real)
     alpha_inv = 1 / alpha
     alpha_sqrt = np.sqrt(alpha)
     alpha_sqrt_inv = 1 / alpha_sqrt
