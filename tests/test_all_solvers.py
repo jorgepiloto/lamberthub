@@ -226,3 +226,15 @@ def test_case_from_der_article_II(solver, case):
     # Assert the results
     assert_allclose(v1, expected_v1, atol=ATOL, rtol=RTOL)
     assert_allclose(v2, expected_v2, atol=ATOL, rtol=RTOL)
+
+
+@pytest.mark.parametrize("is_prograde", [True, False])
+@pytest.mark.parametrize("solver", ALL_SOLVERS)
+def test_is_prograde_accepts_numpy_bool(solver, is_prograde):
+    """A NumPy boolean selects the same motion as the Python one."""
+    r1, r2, tof = np.array([1.0, 0.1, 0.2]), np.array([-0.3, 1.2, 0.4]), 2.0
+
+    expected = solver(1.0, r1, r2, tof, is_prograde=is_prograde)
+    result = solver(1.0, r1, r2, tof, is_prograde=np.bool_(is_prograde))
+
+    assert_allclose(result, expected)

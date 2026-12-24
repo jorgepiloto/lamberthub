@@ -70,3 +70,15 @@ def test_exception_try_lower_M(solver):
     with pytest.raises(ValueError) as excinfo:
         solver(mu_earth, r1, r2, tof, M=1)
     assert "ValueError: No feasible solution, try lower M!" in excinfo.exconly()
+
+
+@pytest.mark.parametrize("is_low_path", [True, False])
+@pytest.mark.parametrize("solver", MULTI_REV_SOLVERS)
+def test_is_low_path_accepts_numpy_bool(solver, is_low_path):
+    """A NumPy boolean selects the same path as the Python one."""
+    r1, r2, tof = np.array([1.0, 0.1, 0.2]), np.array([-0.3, 1.2, 0.4]), 20.0
+
+    expected = solver(1.0, r1, r2, tof, M=1, is_low_path=is_low_path)
+    result = solver(1.0, r1, r2, tof, M=1, is_low_path=np.bool_(is_low_path))
+
+    assert_allclose(result, expected)
